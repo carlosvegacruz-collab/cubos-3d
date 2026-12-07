@@ -1,6 +1,6 @@
 # ¿Qué pieza sobra? · Figuras 3D
 
-**▶ Jugar: https://carlosvegacruz-collab.github.io/cubos-puzzle/**
+**▶ Jugar: https://carlosvegacruz-collab.github.io/cubos-3d/**
 
 Ejercicios de razonamiento espacial en el navegador, sin dependencias ni compilación.
 
