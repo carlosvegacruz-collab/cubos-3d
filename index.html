@@ -5,7 +5,174 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>¿Qué pieza sobra? · Figuras 3D</title>
   <meta name="description" content="Ejercicios de razonamiento espacial: descubre qué pieza sobra para construir la figura 3D, con giros y espejo.">
-  <link rel="stylesheet" href="css/styles.css">
+  <style>
+:root {
+  --ink: #14213d;
+  --muted: #5b6b86;
+  --line: #cfd9e8;
+  --paper: #eaf1fb;
+  --grid: #d9e4f3;
+  --card: #ffffff;
+  --ok: #1c7a4d;
+  --ok-bg: #def2e6;
+  --ok-line: #8fcba8;
+  --bad: #b02a2a;
+  --bad-bg: #fdeaea;
+  --bad-line: #e6a5a5;
+  --gold: #f0b323;
+  --heading: "Archivo Narrow", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  color: var(--ink);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  min-height: 100vh;
+}
+
+h1, h2, h3 { font-family: var(--heading); font-weight: 800; margin: 0; letter-spacing: 0.1px; }
+
+/* ---------------------------------------------------------------- cabecera */
+.top {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 18px 16px 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.title h1 { font-size: 30px; line-height: 1.1; }
+.title p { margin: 6px 0 0; max-width: 56ch; color: var(--muted); font-size: 14px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.field { display: flex; flex-direction: column; font-size: 11px; color: var(--muted); font-weight: 600; gap: 2px; }
+select {
+  font: inherit; font-size: 14px; color: var(--ink);
+  padding: 5px 8px; border: 1px solid var(--ink); border-radius: 7px; background: #fff;
+}
+.seed { font-size: 12px; color: var(--muted); }
+
+/* ---------------------------------------------------------------- botones */
+.btn {
+  font: 600 13px/1.2 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--ink);
+  border-radius: 7px;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+.btn:hover { background: #f2f5fb; }
+.btn:focus-visible, .chip:focus-visible, canvas:focus-visible, select:focus-visible {
+  outline: 3px solid #5b8def; outline-offset: 2px;
+}
+.btn.solid { background: var(--ink); color: #fff; }
+.btn.solid:hover { background: #24345c; }
+.btn.link { border-color: transparent; background: transparent; text-decoration: underline; padding: 6px 4px; font-weight: 500; color: var(--muted); }
+.btn.link:hover { color: var(--ink); background: transparent; }
+
+/* ---------------------------------------------------------------- tarjetas */
+main { max-width: 980px; margin: 0 auto; padding: 10px 16px 20px; display: grid; gap: 12px; }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(20, 33, 61, 0.05);
+}
+.card.active { border: 2px solid var(--gold); }
+
+.card-head { display: flex; align-items: baseline; gap: 12px; padding: 12px 16px 0; }
+.card-head h2 { font-size: 20px; }
+.count { font-size: 12px; color: var(--muted); }
+.card-tools { margin-left: auto; display: flex; gap: 10px; align-items: center; font-size: 13px; }
+.check { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; color: var(--muted); font-weight: 600; }
+
+.figure canvas {
+  display: block;
+  width: 100%;
+  height: clamp(320px, 56vh, 480px);
+  cursor: move;
+}
+.hint { margin: 0; padding: 0 16px 10px; font-size: 12px; color: var(--muted); }
+
+/* ---------------------------------------------------------------- piezas */
+.pieces { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.piece {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px 12px;
+  display: flex; flex-direction: column;
+}
+.piece header { display: flex; align-items: baseline; gap: 8px; }
+.piece h3 { font-size: 16px; }
+.piece .count { margin-left: auto; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); align-self: center; flex: none; }
+.piece canvas { display: block; width: 100%; height: 150px; cursor: move; }
+.piece footer { min-height: 32px; display: flex; align-items: center; }
+.piece.wrong { border-color: var(--bad-line); background: #fffafa; }
+.piece.out { background: #f6f7fa; }
+.piece.out .dot { background: #b8bfcc; }
+.piece.out h3 { color: var(--muted); }
+
+.tag { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 6px; }
+.tag.use { background: var(--ok-bg); color: var(--ok); }
+.tag.out { background: #fbe0e0; color: var(--bad); }
+.tag.need { background: #fdeed5; color: #9a5b00; }
+
+/* ---------------------------------------------------------------- resultado */
+.result { border-radius: 10px; padding: 14px 16px 12px; border: 1px solid; }
+.result.hidden { display: none; }
+.result.ok { background: var(--ok-bg); border-color: var(--ok-line); }
+.result.bad { background: var(--bad-bg); border-color: var(--bad-line); }
+.result h2 { font-size: 26px; line-height: 1.1; }
+.result.ok h2 { color: var(--ok); }
+.result.bad h2 { color: var(--bad); }
+.result p { margin: 4px 0 0; max-width: 62ch; color: #3b4a63; font-size: 13.5px; }
+.result-main { display: flex; flex-wrap: wrap; gap: 10px 16px; justify-content: space-between; align-items: flex-start; }
+.result-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.result.ok .btn.outline { border-color: var(--ok); color: var(--ok); background: transparent; }
+.result.ok .btn.outline:hover { background: rgba(28, 122, 77, 0.08); }
+.result.bad .btn.outline { border-color: var(--bad); color: var(--bad); background: transparent; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
+.chips-label { font-size: 12px; font-weight: 700; color: var(--ok); margin-right: 2px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  font: 700 12px/1 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  color: var(--ok); background: transparent; border: 1px solid var(--ok);
+  border-radius: 7px; padding: 6px 9px; cursor: pointer;
+}
+.chip i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.chip:hover { background: rgba(28, 122, 77, 0.08); }
+.chip.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+.foot { max-width: 980px; margin: 0 auto; padding: 0 16px 28px; font-size: 12px; color: var(--muted); }
+.foot a { color: inherit; }
+
+@media (max-width: 760px) {
+  .pieces { grid-template-columns: repeat(2, 1fr); }
+  .title h1 { font-size: 25px; }
+  .result h2 { font-size: 22px; }
+  .figure canvas { height: clamp(300px, 48vh, 400px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; }
+}
+
+</style>
 </head>
 <body>
   <header class="top">
@@ -46,11 +213,1386 @@
     <a href="https://github.com/">Código en GitHub</a> · Licencia MIT
   </footer>
 
-  <script src="js/math3d.js"></script>
-  <script src="js/voxels.js"></script>
-  <script src="js/solver.js"></script>
-  <script src="js/generator.js"></script>
-  <script src="js/renderer.js"></script>
-  <script src="js/app.js"></script>
+  <script>
+/* Álgebra 3D mínima: matrices 3x3 (filas), rotaciones y cámara ortográfica. */
+(function (root) {
+  'use strict';
+  const M = {};
+
+  M.identity = () => [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  M.clone = (A) => A.map((row) => row.slice());
+  M.dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  M.cross = (a, b) => [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ];
+  M.norm = (a) => Math.sqrt(M.dot(a, a));
+  M.normalize = (a) => {
+    const n = M.norm(a) || 1;
+    return [a[0] / n, a[1] / n, a[2] / n];
+  };
+  M.add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  M.sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  M.scale = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+
+  M.vec = (A, v) => [M.dot(A[0], v), M.dot(A[1], v), M.dot(A[2], v)];
+  M.transpose = (A) => [
+    [A[0][0], A[1][0], A[2][0]],
+    [A[0][1], A[1][1], A[2][1]],
+    [A[0][2], A[1][2], A[2][2]],
+  ];
+  M.mul = (A, B) => {
+    const out = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    for (let i = 0; i < 3; i++) {
+      for (let j = 0; j < 3; j++) {
+        out[i][j] = A[i][0] * B[0][j] + A[i][1] * B[1][j] + A[i][2] * B[2][j];
+      }
+    }
+    return out;
+  };
+
+  /** Rotación de `angle` radianes alrededor de `axis` (regla de la mano derecha). */
+  M.axisRotation = (axis, angle) => {
+    const [x, y, z] = M.normalize(axis);
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    const t = 1 - c;
+    return [
+      [t * x * x + c, t * x * y - s * z, t * x * z + s * y],
+      [t * x * y + s * z, t * y * y + c, t * y * z - s * x],
+      [t * x * z - s * y, t * y * z + s * x, t * z * z + c],
+    ];
+  };
+
+  /** Inversa del anterior: devuelve {axis, angle} con angle en [0, π]. */
+  M.toAxisAngle = (R) => {
+    const tr = R[0][0] + R[1][1] + R[2][2];
+    const cosA = Math.max(-1, Math.min(1, (tr - 1) / 2));
+    const angle = Math.acos(cosA);
+    if (angle < 1e-7) return { axis: [0, 0, 1], angle: 0 };
+    if (Math.PI - angle < 1e-4) {
+      // Giro de 180°: el eje sale de la diagonal.
+      const d = [R[0][0], R[1][1], R[2][2]].map((v) => Math.sqrt(Math.max(0, (v + 1) / 2)));
+      let k = d.indexOf(Math.max(d[0], d[1], d[2]));
+      const axis = d.slice();
+      for (let i = 0; i < 3; i++) {
+        if (i !== k && R[k][i] + R[i][k] < 0) axis[i] = -axis[i];
+      }
+      return { axis: M.normalize(axis), angle: Math.PI };
+    }
+    const s = 2 * Math.sin(angle);
+    return {
+      axis: [(R[2][1] - R[1][2]) / s, (R[0][2] - R[2][0]) / s, (R[1][0] - R[0][1]) / s],
+      angle,
+    };
+  };
+
+  /** Gram-Schmidt: evita que los errores se acumulen tras muchos giros. */
+  M.orthonormalize = (R) => {
+    const c0 = M.normalize([R[0][0], R[1][0], R[2][0]]);
+    let c1 = [R[0][1], R[1][1], R[2][1]];
+    c1 = M.normalize(M.sub(c1, M.scale(c0, M.dot(c1, c0))));
+    const c2 = M.cross(c0, c1);
+    return [
+      [c0[0], c1[0], c2[0]],
+      [c0[1], c1[1], c2[1]],
+      [c0[2], c1[2], c2[2]],
+    ];
+  };
+
+  /**
+   * Cámara ortográfica. `yaw`: hacia qué lado de la figura se desplaza (rad);
+   * `pitch`: elevación (rad). Devuelve la base {r: derecha, u: arriba, f: hacia el fondo}.
+   * Mundo: x = derecha, y = fondo, z = arriba.
+   */
+  M.camera = (yaw, pitch) => {
+    const cp = Math.cos(pitch);
+    const eye = [Math.sin(yaw) * cp, -Math.cos(yaw) * cp, Math.sin(pitch)];
+    const f = [-eye[0], -eye[1], -eye[2]];
+    const r = M.normalize(M.cross(f, [0, 0, 1]));
+    const u = M.cross(r, f);
+    return { r, u, f };
+  };
+
+  const api = M;
+  root.Cubos = root.Cubos || {};
+  root.Cubos.math = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+  <script>
+/* Polícubos: conjuntos de cubos unitarios en una rejilla 3D.
+ *
+ * Ejes: x = derecha, y = fondo, z = arriba. Una celda es [x, y, z] (enteros).
+ * Los giros son los 24 giros propios del cubo: una pieza se puede girar, o
+ * darle la vuelta como a una ficha plana, pero NO reflejar como en un espejo.
+ */
+(function (root) {
+  'use strict';
+
+  const DIRS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+  const key = (c) => c[0] + ',' + c[1] + ',' + c[2];
+  const cmp = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+  const sig = (cells) => cells.map(key).join(';');
+
+  const ROTATIONS = (() => {
+    const out = [];
+    const perms = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+    for (const perm of perms) {
+      const inversions = (perm[0] > perm[1]) + (perm[0] > perm[2]) + (perm[1] > perm[2]);
+      const parity = inversions % 2 ? -1 : 1;
+      for (const sx of [1, -1]) {
+        for (const sy of [1, -1]) {
+          for (const sz of [1, -1]) {
+            if (parity * sx * sy * sz === 1) out.push({ perm, signs: [sx, sy, sz] });
+          }
+        }
+      }
+    }
+    return out;
+  })();
+
+  const rotateCell = (c, r) => [
+    r.signs[0] * c[r.perm[0]],
+    r.signs[1] * c[r.perm[1]],
+    r.signs[2] * c[r.perm[2]],
+  ];
+
+  /** Matriz 3x3 (filas) equivalente a una de las 24 rotaciones. */
+  function rotationMatrix(r) {
+    const m = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    for (let i = 0; i < 3; i++) m[i][r.perm[i]] = r.signs[i];
+    return m;
+  }
+
+  /** Traslada la pieza al origen y ordena sus celdas. */
+  function normalize(cells) {
+    if (!cells.length) return [];
+    const mx = Math.min(...cells.map((c) => c[0]));
+    const my = Math.min(...cells.map((c) => c[1]));
+    const mz = Math.min(...cells.map((c) => c[2]));
+    return cells.map((c) => [c[0] - mx + 0, c[1] - my + 0, c[2] - mz + 0]).sort(cmp);
+  }
+
+  /** Orientaciones distintas de una pieza; cada una normalizada (orientación[0] = celda mínima). */
+  function orientations(cells) {
+    const seen = new Map();
+    for (const r of ROTATIONS) {
+      const o = normalize(cells.map((c) => rotateCell(c, r)));
+      const s = sig(o);
+      if (!seen.has(s)) seen.set(s, o);
+    }
+    return [...seen.entries()]
+      .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+      .map((e) => e[1]);
+  }
+
+  const canonicalSig = (cells) => sig(orientations(cells)[0]);
+  const congruent = (a, b) => a.length === b.length && canonicalSig(a) === canonicalSig(b);
+
+  /** Rotación que lleva la pieza `from` a la orientación de `to` (o null). */
+  function findRotation(from, to) {
+    const target = sig(normalize(to));
+    for (const r of ROTATIONS) {
+      if (sig(normalize(from.map((c) => rotateCell(c, r)))) === target) return r;
+    }
+    return null;
+  }
+
+  function boundingBox(cells) {
+    if (!cells.length) return [0, 0, 0];
+    return [0, 1, 2].map(
+      (i) => Math.max(...cells.map((c) => c[i])) - Math.min(...cells.map((c) => c[i])) + 1
+    );
+  }
+
+  function isConnected(cells) {
+    if (!cells.length) return false;
+    const set = new Set(cells.map(key));
+    const seen = new Set([key(cells[0])]);
+    const stack = [cells[0]];
+    while (stack.length) {
+      const cur = stack.pop();
+      for (const d of DIRS) {
+        const n = [cur[0] + d[0], cur[1] + d[1], cur[2] + d[2]];
+        const k = key(n);
+        if (set.has(k) && !seen.has(k)) {
+          seen.add(k);
+          stack.push(n);
+        }
+      }
+    }
+    return seen.size === set.size;
+  }
+
+  const translate = (cells, t) => cells.map((c) => [c[0] + t[0], c[1] + t[1], c[2] + t[2]]);
+
+  const api = {
+    DIRS, ROTATIONS, key, cmp, sig, rotateCell, rotationMatrix, normalize,
+    orientations, canonicalSig, congruent, findRotation, boundingBox, isConnected, translate,
+  };
+  root.Cubos = root.Cubos || {};
+  root.Cubos.voxels = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+  <script>
+/* Solver: ¿qué piezas, giradas como haga falta, construyen la figura?
+ *
+ * Es un recubrimiento exacto con backtracking. La primera celda libre de la
+ * figura (en orden lexicográfico) tiene que quedar cubierta por la celda mínima
+ * de alguna orientación de alguna pieza, así que solo se prueba esa alineación.
+ */
+(function (root) {
+  'use strict';
+  const V = typeof require === 'function' && typeof module !== 'undefined'
+    ? require('./voxels.js')
+    : root.Cubos.voxels;
+
+  /** Reparte la figura usando TODAS las piezas dadas. Devuelve {etiqueta: celdas} o null. */
+  function tile(model, pieces) {
+    const labels = Object.keys(pieces).sort();
+    const total = labels.reduce((s, l) => s + pieces[l].length, 0);
+    if (total !== model.length) return null;
+
+    const modelSet = new Set(model.map(V.key));
+    const order = model.slice().sort(V.cmp);
+    const oris = {};
+    for (const l of labels) oris[l] = V.orientations(pieces[l]);
+    const covered = new Set();
+    const used = new Set();
+    const placed = {};
+
+    function rec() {
+      let target = null;
+      for (const c of order) {
+        if (!covered.has(V.key(c))) { target = c; break; }
+      }
+      if (!target) return used.size === labels.length;
+      for (const l of labels) {
+        if (used.has(l)) continue;
+        for (const ori of oris[l]) {
+          const a = ori[0];
+          const dx = target[0] - a[0], dy = target[1] - a[1], dz = target[2] - a[2];
+          const cells = ori.map((p) => [p[0] + dx, p[1] + dy, p[2] + dz]);
+          let ok = true;
+          for (const c of cells) {
+            const k = V.key(c);
+            if (!modelSet.has(k) || covered.has(k)) { ok = false; break; }
+          }
+          if (!ok) continue;
+          for (const c of cells) covered.add(V.key(c));
+          used.add(l);
+          placed[l] = cells;
+          if (rec()) return true;
+          for (const c of cells) covered.delete(V.key(c));
+          used.delete(l);
+          delete placed[l];
+        }
+      }
+      return false;
+    }
+    return rec() ? Object.assign({}, placed) : null;
+  }
+
+  /**
+   * Todas las combinaciones de `use` piezas que construyen la figura
+   * (por defecto, todas menos una). Una solución por combinación válida.
+   */
+  function solve(model, pieces, use) {
+    const labels = Object.keys(pieces).sort();
+    const k = use == null ? labels.length - 1 : use;
+    const out = [];
+    const pick = (start, chosen) => {
+      if (chosen.length === k) {
+        const sub = {};
+        for (const l of chosen) sub[l] = pieces[l];
+        const placements = tile(model, sub);
+        if (placements) out.push({ unused: labels.filter((l) => !chosen.includes(l)), placements });
+        return;
+      }
+      for (let i = start; i < labels.length; i++) pick(i + 1, chosen.concat(labels[i]));
+    };
+    pick(0, []);
+    return out;
+  }
+
+  const api = { tile, solve };
+  root.Cubos = root.Cubos || {};
+  root.Cubos.solver = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+  <script>
+/* Generador de ejercicios.
+ *
+ * Reglas:
+ *  - Cada pieza (A, B, C, D) se elige al azar con entre 1 y 6 cubos.
+ *  - La figura se forma uniendo 3 de las 4 piezas (la cuarta sobra) y tiene entre
+ *    10 y 20 cubos (con piezas de hasta 6 cubos, el máximo real es 18).
+ *  - Cada ejercicio tiene UNA única respuesta: solo una de las cuatro piezas puede
+ *    quedar sin usar. Se comprueba con el solver, girando las piezas en 3D.
+ *  - Las piezas se dibujan con un giro aleatorio respecto a como están en la figura.
+ */
+(function (root) {
+  'use strict';
+  const req = typeof require === 'function' && typeof module !== 'undefined';
+  const V = req ? require('./voxels.js') : root.Cubos.voxels;
+  const S = req ? require('./solver.js') : root.Cubos.solver;
+
+  const LABELS = ['A', 'B', 'C', 'D'];
+  const MIN_PIECE = 1;
+  const MAX_PIECE = 6;
+  const MIN_TOTAL = 10;
+  const MAX_TOTAL = 20;
+  const MAX_PIECE_DIM = 4;
+  const MAX_MODEL_DIM = 7;
+
+  /**
+   * tie: obliga a que otra tripleta de piezas sume los mismos cubos que la figura,
+   * de modo que contar cubos no basta y hay que mirar la forma de las piezas.
+   */
+  const DIFFICULTIES = {
+    easy: { label: 'Fácil', minTotal: 10, maxTotal: 13, tie: false },
+    normal: { label: 'Normal', minTotal: 10, maxTotal: 16, tie: true },
+    hard: { label: 'Difícil', minTotal: 14, maxTotal: 18, tie: true },
+  };
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function makeRng(seed) {
+    const next = mulberry32(seed);
+    return {
+      next,
+      int: (a, b) => a + Math.floor(next() * (b - a + 1)),
+      pick: (arr) => arr[Math.floor(next() * arr.length)],
+      shuffle: (arr) => {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(next() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      },
+    };
+  }
+
+  /** Polícubo conexo aleatorio de `n` cubos, creciendo cubo a cubo. */
+  function randomPolycube(rng, n, maxDim) {
+    let cells = [[0, 0, 0]];
+    const set = new Set(['0,0,0']);
+    let guard = 0;
+    while (cells.length < n && guard++ < 5000) {
+      const base = rng.pick(cells);
+      const d = rng.pick(V.DIRS);
+      const c = [base[0] + d[0], base[1] + d[1], base[2] + d[2]];
+      const k = V.key(c);
+      if (set.has(k)) continue;
+      const cand = cells.concat([c]);
+      if (Math.max(...V.boundingBox(cand)) > maxDim) continue;
+      cells = cand;
+      set.add(k);
+    }
+    return V.normalize(cells);
+  }
+
+  /** Posiciones posibles para pegar `piece` (girada) a `model` por alguna cara. */
+  function attachments(model, piece) {
+    const modelSet = new Set(model.map(V.key));
+    const seen = new Set();
+    const out = [];
+    for (const ori of V.orientations(piece)) {
+      for (const m of model) {
+        for (const d of V.DIRS) {
+          const n = [m[0] + d[0], m[1] + d[1], m[2] + d[2]];
+          if (modelSet.has(V.key(n))) continue;
+          for (const p of ori) {
+            const t = [n[0] - p[0], n[1] - p[1], n[2] - p[2]];
+            const placed = ori.map((q) => [q[0] + t[0], q[1] + t[1], q[2] + t[2]]);
+            if (placed.some((c) => modelSet.has(V.key(c)))) continue;
+            const s = V.sig(placed.slice().sort(V.cmp));
+            if (seen.has(s)) continue;
+            seen.add(s);
+            out.push(placed);
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  function tryGenerate(rng, cfg) {
+    // Tamaños de las 3 piezas usadas, con el total pedido.
+    let sizes = null;
+    for (let i = 0; i < 200 && !sizes; i++) {
+      const s = [rng.int(MIN_PIECE, MAX_PIECE), rng.int(MIN_PIECE, MAX_PIECE), rng.int(MIN_PIECE, MAX_PIECE)];
+      const total = s[0] + s[1] + s[2];
+      if (total >= cfg.minTotal && total <= cfg.maxTotal) sizes = s;
+    }
+    if (!sizes) return null;
+    const decoySize = cfg.tie ? rng.pick(sizes) : rng.int(MIN_PIECE, MAX_PIECE);
+
+    const shapes = sizes.map((n) => randomPolycube(rng, n, MAX_PIECE_DIM));
+    const decoy = randomPolycube(rng, decoySize, MAX_PIECE_DIM);
+
+    // Se une la figura pegando las piezas por caras.
+    let model = rng.pick(V.orientations(shapes[0])).map((c) => c.slice());
+    for (let i = 1; i < shapes.length; i++) {
+      const options = attachments(model, shapes[i]);
+      if (!options.length) return null;
+      model = model.concat(rng.pick(options));
+    }
+    model = V.normalize(model);
+    const dims = V.boundingBox(model);
+    if (Math.max(...dims) > MAX_MODEL_DIM) return null;
+    // Que no sea plana: así el espejo enseña algo distinto de lo que ya se ve.
+    if (dims[1] < 2 || dims[2] < 2) return null;
+
+    const items = rng.shuffle(shapes.map((s) => ({ shape: s, decoy: false })).concat([{ shape: decoy, decoy: true }]));
+    const pieces = {};
+    let answer = null;
+    items.forEach((it, i) => {
+      pieces[LABELS[i]] = rng.pick(V.orientations(it.shape)); // giro aleatorio
+      if (it.decoy) answer = LABELS[i];
+    });
+
+    // Respuesta única: solo puede sobrar la pieza elegida.
+    const solutions = S.solve(model, pieces);
+    if (solutions.length !== 1 || solutions[0].unused[0] !== answer) return null;
+
+    return { model, pieces, answer, placements: solutions[0].placements };
+  }
+
+  function generate(seed, difficulty) {
+    const diff = DIFFICULTIES[difficulty] ? difficulty : 'normal';
+    const s = seed == null ? Math.floor(Math.random() * 1e9) : seed;
+    const rng = makeRng(s);
+    for (let attempt = 0; attempt < 5000; attempt++) {
+      const ex = tryGenerate(rng, DIFFICULTIES[diff]);
+      if (ex) return Object.assign(ex, { seed: s, difficulty: diff, labels: LABELS.slice() });
+    }
+    throw new Error('No se pudo generar un ejercicio válido');
+  }
+
+  /** Devuelve la lista de problemas de un ejercicio (vacía si está bien formado). */
+  function validate(ex) {
+    const problems = [];
+    const sizes = LABELS.map((l) => ex.pieces[l].length);
+    if (LABELS.some((l) => !ex.pieces[l])) problems.push('faltan piezas');
+    if (sizes.some((n) => n < MIN_PIECE || n > MAX_PIECE)) problems.push('una pieza no tiene entre 1 y 6 cubos');
+    if (ex.model.length < MIN_TOTAL || ex.model.length > MAX_TOTAL) problems.push('la figura no tiene entre 10 y 20 cubos');
+    if (!V.isConnected(ex.model)) problems.push('la figura no es conexa');
+    LABELS.forEach((l) => {
+      if (!V.isConnected(ex.pieces[l])) problems.push('la pieza ' + l + ' no es conexa');
+    });
+    const sols = S.solve(ex.model, ex.pieces);
+    if (sols.length !== 1) problems.push('hay ' + sols.length + ' respuestas posibles');
+    else if (sols[0].unused[0] !== ex.answer) problems.push('la respuesta guardada no coincide');
+    return problems;
+  }
+
+  const api = {
+    LABELS, MIN_PIECE, MAX_PIECE, MIN_TOTAL, MAX_TOTAL, DIFFICULTIES,
+    mulberry32, makeRng, randomPolycube, attachments, generate, validate,
+  };
+  root.Cubos = root.Cubos || {};
+  root.Cubos.generator = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+  <script>
+/* Renderer 3D en canvas 2D (sin dependencias).
+ *
+ * Proyección ortográfica, caras ocultas descartadas y algoritmo del pintor.
+ * Un FigureView dibuja un conjunto de cubos que se puede girar con el ratón/dedo,
+ * con anillos de giro opcionales, espejo trasero, sombra y cubo de orientación.
+ */
+(function (root) {
+  'use strict';
+  const M = root.Cubos.math;
+  const rad = (deg) => (deg * Math.PI) / 180;
+
+  const FACES = [
+    { n: [1, 0, 0], c: [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]] },
+    { n: [-1, 0, 0], c: [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]] },
+    { n: [0, 1, 0], c: [[0, 1, 0], [0, 1, 1], [1, 1, 1], [1, 1, 0]] },
+    { n: [0, -1, 0], c: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]] },
+    { n: [0, 0, 1], c: [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]] },
+    { n: [0, 0, -1], c: [[0, 0, 0], [0, 1, 0], [1, 1, 0], [1, 0, 0]] },
+  ];
+  const CORNERS = [];
+  for (let i = 0; i < 8; i++) CORNERS.push([i & 1, (i >> 1) & 1, (i >> 2) & 1]);
+
+  const LIGHT = M.normalize([-0.35, -0.45, 0.82]);
+  const EDGE = '#1f2a44';
+  const DEFAULT_COLOR = '#6f9bd1';
+
+  const RINGS = [
+    { axis: [0, 0, 1], e1: [1, 0, 0], e2: [0, 1, 0], rgb: '70,170,110' }, // verde: giro horizontal
+    { axis: [1, 0, 0], e1: [0, 1, 0], e2: [0, 0, 1], rgb: '225,95,95' }, // rojo
+    { axis: [0, 1, 0], e1: [0, 0, 1], e2: [1, 0, 0], rgb: '70,105,210' }, // azul
+  ];
+
+  // Cubo de orientación: origen (esquina sup. izq. vista de frente), eje del texto (u) y hacia abajo (v).
+  const GIZMO_FACES = [
+    { n: [0, -1, 0], o: [-1, -1, 1], u: [2, 0, 0], v: [0, 0, -2], label: 'FRENTE' },
+    { n: [1, 0, 0], o: [1, -1, 1], u: [0, 2, 0], v: [0, 0, -2], label: 'DERECHA' },
+    { n: [0, 1, 0], o: [1, 1, 1], u: [-2, 0, 0], v: [0, 0, -2], label: 'ATRÁS' },
+    { n: [-1, 0, 0], o: [-1, 1, 1], u: [0, -2, 0], v: [0, 0, -2], label: 'IZQUIERDA' },
+    { n: [0, 0, 1], o: [-1, 1, 1], u: [2, 0, 0], v: [0, -2, 0], label: 'ARRIBA' },
+    { n: [0, 0, -1], o: [-1, -1, -1], u: [2, 0, 0], v: [0, 2, 0], label: '', base: true },
+  ];
+
+  function hexToRgb(h) {
+    return [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  }
+
+  /** Color de una cara según cuánto la ilumina la luz (arriba claro, derecha oscuro). */
+  function shade(hex, normalW) {
+    const lum = Math.min(1, Math.max(0, M.dot(normalW, LIGHT)) / 0.82);
+    const base = hexToRgb(hex);
+    let rgb;
+    if (lum < 0.5) {
+      const f = 0.72 + 0.56 * lum;
+      rgb = base.map((v) => v * f);
+    } else {
+      const w = (lum - 0.5) * 0.7;
+      rgb = base.map((v) => v + (255 - v) * w);
+    }
+    return 'rgb(' + rgb.map((v) => Math.round(v)).join(',') + ')';
+  }
+
+  function convexHull(points) {
+    const pts = points.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    if (pts.length < 3) return pts;
+    const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const lower = [];
+    for (const p of pts) {
+      while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop();
+      lower.push(p);
+    }
+    const upper = [];
+    for (let i = pts.length - 1; i >= 0; i--) {
+      const p = pts[i];
+      while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
+      upper.push(p);
+    }
+    lower.pop();
+    upper.pop();
+    return lower.concat(upper);
+  }
+
+  class FigureView {
+    constructor(canvas, opts) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext('2d');
+      this.opts = Object.assign(
+        { rings: false, mirror: false, shadow: true, gizmo: true, gizmoSize: 30, yaw: 35, pitch: 28, interactive: true },
+        opts || {}
+      );
+      this.cam = M.camera(rad(this.opts.yaw), rad(this.opts.pitch));
+      this.R = M.identity();
+      this.model = null;
+      this.hoverRing = -1;
+      this.drag = null;
+      this.onChange = null;
+      this.w = 300;
+      this.h = 200;
+      this._raf = 0;
+      this._anim = 0;
+      this.setCells([], {});
+      this._resize();
+      if (typeof ResizeObserver !== 'undefined') {
+        this._ro = new ResizeObserver(() => this._resize());
+        this._ro.observe(canvas);
+      }
+      if (this.opts.interactive) this._bind();
+    }
+
+    // ------------------------------------------------------------ datos
+    /** cells: [[x,y,z]]; colors: {"x,y,z": "#hex"}; ghost: Set de claves a dibujar tenues. */
+    setCells(cells, colors, ghost) {
+      const keys = new Set(cells.map((c) => c[0] + ',' + c[1] + ',' + c[2]));
+      let center = [0, 0, 0];
+      if (cells.length) {
+        center = [0, 1, 2].map((i) => (Math.min(...cells.map((c) => c[i])) + Math.max(...cells.map((c) => c[i])) + 1) / 2);
+      }
+      const cs = cells.map((c) => c.slice());
+      const faces = [];
+      let rho = 1;
+      cs.forEach((c, ci) => {
+        const k = c[0] + ',' + c[1] + ',' + c[2];
+        for (const f of FACES) {
+          const nk = c[0] + f.n[0] + ',' + (c[1] + f.n[1]) + ',' + (c[2] + f.n[2]);
+          if (keys.has(nk)) continue; // cara interior, nunca se ve
+          faces.push({
+            ci,
+            key: k,
+            n: f.n,
+            pts: f.c.map((p) => [c[0] + p[0] - center[0], c[1] + p[1] - center[1], c[2] + p[2] - center[2]]),
+          });
+        }
+        for (const p of CORNERS) {
+          const q = [c[0] + p[0] - center[0], c[1] + p[1] - center[1], c[2] + p[2] - center[2]];
+          rho = Math.max(rho, M.norm(q));
+        }
+      });
+      const corners = cs.map((c) =>
+        CORNERS.map((p) => [c[0] + p[0] - center[0], c[1] + p[1] - center[1], c[2] + p[2] - center[2]])
+      );
+      this.model = { cells: cs, faces, corners, rho, colors: colors || {}, ghost: ghost || new Set() };
+      this.draw();
+    }
+
+    setStyle(colors, ghost) {
+      if (!this.model) return;
+      this.model.colors = colors || {};
+      this.model.ghost = ghost || new Set();
+      this.draw();
+    }
+
+    setRotation(R) {
+      this.R = M.clone(R);
+      this.draw();
+      if (this.onChange) this.onChange(this);
+    }
+
+    rotateAbout(axis, angle) {
+      this.R = M.orthonormalize(M.mul(M.axisRotation(axis, angle), this.R));
+      this.draw();
+      if (this.onChange) this.onChange(this);
+    }
+
+    animateTo(Rt, ms) {
+      cancelAnimationFrame(this._anim);
+      const R0 = M.clone(this.R);
+      const { axis, angle } = M.toAxisAngle(M.mul(Rt, M.transpose(R0)));
+      const t0 = performance.now();
+      const dur = ms || 650;
+      const step = (now) => {
+        const t = Math.min(1, (now - t0) / dur);
+        const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        this.R = t >= 1 ? M.clone(Rt) : M.mul(M.axisRotation(axis, angle * e), R0);
+        this.draw();
+        if (this.onChange) this.onChange(this);
+        if (t < 1) this._anim = requestAnimationFrame(step);
+      };
+      this._anim = requestAnimationFrame(step);
+    }
+
+    destroy() {
+      cancelAnimationFrame(this._anim);
+      cancelAnimationFrame(this._raf);
+      if (this._ro) this._ro.disconnect();
+    }
+
+    // ------------------------------------------------------------ tamaño
+    _resize() {
+      const rect = this.canvas.getBoundingClientRect();
+      const w = Math.max(40, Math.round(rect.width));
+      const h = Math.max(40, Math.round(rect.height));
+      const dpr = Math.min(3, (typeof devicePixelRatio !== 'undefined' && devicePixelRatio) || 1);
+      this.w = w;
+      this.h = h;
+      this.dpr = dpr;
+      this.canvas.width = Math.round(w * dpr);
+      this.canvas.height = Math.round(h * dpr);
+      this.draw();
+    }
+
+    requestDraw() {
+      if (this._raf) return;
+      this._raf = requestAnimationFrame(() => {
+        this._raf = 0;
+        this.draw();
+      });
+    }
+
+    // ------------------------------------------------------------ proyección
+    _layout() {
+      const o = this.opts;
+      const rho = this.model.rho;
+      if (!o.mirror) {
+        const fitR = rho * (o.rings ? 1.5 : 1.25);
+        const sc = (Math.min(this.w, this.h) * 0.5 * 0.94) / fitR;
+        return { sc, cx: this.w / 2, cy: this.h / 2 };
+      }
+      // Con espejo se encuadra el conjunto: el disco de la figura y el cristal.
+      const g = this._mirrorGeom();
+      const R = rho * 1.3;
+      const pts = g.corners.map((p) => [M.dot(p, this.cam.r), M.dot(p, this.cam.u)]);
+      pts.push([-R, -R], [R, R]);
+      const xs = pts.map((p) => p[0]);
+      const ys = pts.map((p) => p[1]);
+      const minx = Math.min(...xs), maxx = Math.max(...xs);
+      const miny = Math.min(...ys), maxy = Math.max(...ys);
+      const sc = Math.min((this.w - 36) / (maxx - minx), (this.h - 56) / (maxy - miny));
+      return {
+        sc,
+        cx: this.w / 2 - (sc * (minx + maxx)) / 2,
+        cy: this.h / 2 - 6 + (sc * (miny + maxy)) / 2,
+      };
+    }
+
+    /**
+     * Geometría del espejo: un plano vertical detrás de la figura (y = my).
+     * Lo que se ve en él es la figura reflejada, que queda tras el cristal;
+     * se coloca el rectángulo justo donde la cámara ve ese reflejo, con margen
+     * para cualquier giro de la figura (cabe en una esfera de radio rho).
+     */
+    _mirrorGeom() {
+      const rho = this.model.rho;
+      const my = rho + 0.35;
+      const f = this.cam.f;
+      const t = -my / f[1]; // el rayo de la cámara que pasa por el centro reflejado (0, 2my, 0)
+      const qc = [t * f[0], my, t * f[2]];
+      const hx = rho * 1.5;
+      const hz = rho * 1.4;
+      const corners = [
+        [qc[0] - hx, my, qc[2] - hz],
+        [qc[0] + hx, my, qc[2] - hz],
+        [qc[0] + hx, my, qc[2] + hz],
+        [qc[0] - hx, my, qc[2] + hz],
+      ];
+      return { my, corners };
+    }
+
+    _proj(p, L) {
+      return [L.cx + L.sc * M.dot(p, this.cam.r), L.cy - L.sc * M.dot(p, this.cam.u)];
+    }
+
+    // ------------------------------------------------------------ dibujo
+    draw() {
+      const ctx = this.ctx;
+      if (!ctx || !this.model) return;
+      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      ctx.clearRect(0, 0, this.w, this.h);
+      const m = this.model;
+      if (!m.cells.length) return;
+      const o = this.opts;
+      const L = this._layout();
+      const f = this.cam.f;
+      const R = this.R;
+      const rho = m.rho;
+
+      // Esquinas giradas (para la sombra y la altura del suelo).
+      const rc = m.corners.map((cs) => cs.map((p) => M.vec(R, p)));
+      let minZ = Infinity;
+      for (const cs of rc) for (const p of cs) minZ = Math.min(minZ, p[2]);
+      const zg = minZ - 0.45;
+
+      if (o.shadow) this._drawShadow(ctx, rc, zg, L);
+
+      const faces = m.faces.map((fc) => {
+        const w = fc.pts.map((p) => M.vec(R, p));
+        return { w, nw: M.vec(R, fc.n), key: fc.key };
+      });
+
+      if (o.mirror) {
+        const g = this._mirrorGeom();
+        const my = g.my;
+        // Reflejo: solo las caras que miran al espejo (la parte de atrás de la figura).
+        const refl = [];
+        for (const fc of faces) {
+          const nr = [fc.nw[0], -fc.nw[1], fc.nw[2]];
+          if (M.dot(nr, f) >= 0) continue;
+          refl.push({ w: fc.w.map((p) => [p[0], 2 * my - p[1], p[2]]), nw: nr, key: fc.key });
+        }
+        const quad = g.corners.map((p) => this._proj(p, L));
+        this._quadPath(ctx, quad);
+        ctx.fillStyle = 'rgba(206,226,246,0.6)';
+        ctx.fill();
+        ctx.save();
+        this._quadPath(ctx, quad);
+        ctx.clip();
+        this._paintFaces(ctx, refl, L, 0.96);
+        ctx.fillStyle = 'rgba(225,239,255,0.14)';
+        ctx.fillRect(0, 0, this.w, this.h);
+        this._drawGlints(ctx, quad);
+        ctx.restore();
+        this._drawMirrorFrame(ctx, quad);
+      }
+
+      const vis = faces.filter((fc) => M.dot(fc.nw, f) < 0);
+      this._paintFaces(ctx, vis, L, 1);
+
+      if (o.rings) this._drawRings(ctx, rho * 1.3, L);
+      if (o.gizmo) this._drawGizmo(ctx, o.gizmoSize);
+    }
+
+    _paintFaces(ctx, list, L, alpha) {
+      const f = this.cam.f;
+      const m = this.model;
+      for (const fc of list) fc.depth = fc.w.reduce((s, p) => s + M.dot(p, f), 0) / 4;
+      list.sort((a, b) => b.depth - a.depth);
+      ctx.lineJoin = 'round';
+      for (const fc of list) {
+        const ghost = m.ghost.has(fc.key);
+        const color = m.colors[fc.key] || DEFAULT_COLOR;
+        ctx.globalAlpha = ghost ? 0.16 : alpha;
+        ctx.fillStyle = shade(color, fc.nw);
+        ctx.strokeStyle = ghost ? 'rgba(31,42,68,0.35)' : EDGE;
+        ctx.lineWidth = ghost ? 0.8 : 1.3;
+        ctx.beginPath();
+        fc.w.forEach((p, i) => {
+          const q = this._proj(p, L);
+          if (i) ctx.lineTo(q[0], q[1]);
+          else ctx.moveTo(q[0], q[1]);
+        });
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    _drawShadow(ctx, rc, zg, L) {
+      ctx.fillStyle = '#cdd0d6';
+      ctx.strokeStyle = '#cdd0d6';
+      ctx.lineWidth = 1;
+      ctx.lineJoin = 'round';
+      for (const cs of rc) {
+        const pts = cs.map((p) => {
+          const t = p[2] - zg;
+          return [p[0] - 0.3 * t, p[1] - 0.2 * t];
+        });
+        const hull = convexHull(pts);
+        ctx.beginPath();
+        hull.forEach((p, i) => {
+          const q = this._proj([p[0], p[1], zg], L);
+          if (i) ctx.lineTo(q[0], q[1]);
+          else ctx.moveTo(q[0], q[1]);
+        });
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    _quadPath(ctx, quad) {
+      ctx.beginPath();
+      quad.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])));
+      ctx.closePath();
+    }
+
+    /** Destellos diagonales del cristal (se dibujan recortados al espejo). */
+    _drawGlints(ctx, quad) {
+      const xs = quad.map((q) => q[0]);
+      const ys = quad.map((q) => q[1]);
+      const x0 = Math.min(...xs), x1 = Math.max(...xs);
+      const y0 = Math.min(...ys), y1 = Math.max(...ys);
+      const w = x1 - x0;
+      const h = y1 - y0;
+      ctx.lineCap = 'butt';
+      [[0.16, 20], [0.3, 8]].forEach(([k, lw]) => {
+        ctx.strokeStyle = 'rgba(255,255,255,0.42)';
+        ctx.lineWidth = lw;
+        ctx.beginPath();
+        ctx.moveTo(x0 + w * (k + 0.35), y0 - 4);
+        ctx.lineTo(x0 + w * (k - 0.25), y1 + 4);
+        ctx.stroke();
+      });
+      void h;
+    }
+
+    _drawMirrorFrame(ctx, quad) {
+      ctx.lineJoin = 'round';
+      this._quadPath(ctx, quad);
+      ctx.strokeStyle = '#6f89ab';
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      this._quadPath(ctx, quad);
+      ctx.strokeStyle = '#dbe7f5';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      const topLeft = quad.reduce((best, q) => (q[1] < best[1] ? q : best), quad[0]);
+      ctx.fillStyle = '#45607f';
+      ctx.font = '700 12px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText('Espejo', topLeft[0] + 10, topLeft[1] + 20);
+    }
+
+    _ringPoints(ring, radius, L, n) {
+      const out = [];
+      for (let i = 0; i <= n; i++) {
+        const th = (i / n) * Math.PI * 2;
+        const p = M.add(M.scale(ring.e1, radius * Math.cos(th)), M.scale(ring.e2, radius * Math.sin(th)));
+        out.push({ th, s: this._proj(p, L) });
+      }
+      return out;
+    }
+
+    _drawRings(ctx, radius, L) {
+      ctx.lineCap = 'round';
+      RINGS.forEach((ring, i) => {
+        const pts = this._ringPoints(ring, radius, L, 96);
+        const hot = this.hoverRing === i || (this.drag && this.drag.ring === i);
+        ctx.strokeStyle = 'rgba(' + ring.rgb + ',' + (hot ? 0.75 : 0.38) + ')';
+        ctx.lineWidth = hot ? 10 : 7;
+        ctx.beginPath();
+        pts.forEach((p, k) => (k ? ctx.lineTo(p.s[0], p.s[1]) : ctx.moveTo(p.s[0], p.s[1])));
+        ctx.stroke();
+      });
+    }
+
+    _drawGizmo(ctx, size) {
+      const hs = size / 1.9;
+      const cx = size + 12;
+      const cy = this.h - size - 10;
+      const f = this.cam.f;
+      const toScreen = (p) => {
+        const w = M.vec(this.R, p);
+        return [cx + hs * M.dot(w, this.cam.r), cy - hs * M.dot(w, this.cam.u)];
+      };
+      const list = GIZMO_FACES.map((g) => ({ g, nw: M.vec(this.R, g.n) })).filter((x) => M.dot(x.nw, f) < 0);
+      list.sort((a, b) => {
+        const da = M.dot(M.vec(this.R, a.g.n), f);
+        const db = M.dot(M.vec(this.R, b.g.n), f);
+        return db - da;
+      });
+      ctx.lineJoin = 'round';
+      for (const { g, nw } of list) {
+        const o = toScreen(g.o);
+        const u = M.sub(toScreen(M.add(g.o, g.u)), o);
+        const v = M.sub(toScreen(M.add(g.o, g.v)), o);
+        ctx.beginPath();
+        ctx.moveTo(o[0], o[1]);
+        ctx.lineTo(o[0] + u[0], o[1] + u[1]);
+        ctx.lineTo(o[0] + u[0] + v[0], o[1] + u[1] + v[1]);
+        ctx.lineTo(o[0] + v[0], o[1] + v[1]);
+        ctx.closePath();
+        ctx.fillStyle = g.base ? shade('#dd8a14', nw) : shade('#f6f8fc', nw);
+        ctx.fill();
+        ctx.strokeStyle = EDGE;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        if (g.base) continue;
+        ctx.save();
+        ctx.transform(u[0] / 100, u[1] / 100, v[0] / 100, v[1] / 100, o[0], o[1]);
+        ctx.fillStyle = '#d98a14'; // base naranja
+        ctx.fillRect(0, 90, 100, 10);
+        ctx.fillStyle = '#2a3d66';
+        ctx.font = '700 ' + (g.label.length > 6 ? 17 : 21) + 'px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(g.label, 50, 48);
+        ctx.restore();
+      }
+    }
+
+    // ------------------------------------------------------------ interacción
+    _pos(e) {
+      const r = this.canvas.getBoundingClientRect();
+      return [e.clientX - r.left, e.clientY - r.top];
+    }
+
+    _hitRing(pos) {
+      if (!this.opts.rings || !this.model.cells.length) return null;
+      const L = this._layout();
+      const radius = this.model.rho * 1.3;
+      let best = null;
+      RINGS.forEach((ring, i) => {
+        for (const p of this._ringPoints(ring, radius, L, 120)) {
+          const d = Math.hypot(p.s[0] - pos[0], p.s[1] - pos[1]);
+          if (d < 11 && (!best || d < best.d)) best = { ring: i, th: p.th, d };
+        }
+      });
+      return best;
+    }
+
+    /** Vector pantalla por radián al girar sobre el anillo en el ángulo `th`. */
+    _ringTangent(ringIdx, th) {
+      const L = this._layout();
+      const ring = RINGS[ringIdx];
+      const radius = this.model.rho * 1.3;
+      const at = (t) => this._proj(M.add(M.scale(ring.e1, radius * Math.cos(t)), M.scale(ring.e2, radius * Math.sin(t))), L);
+      const a = at(th - 0.01);
+      const b = at(th + 0.01);
+      return [(b[0] - a[0]) / 0.02, (b[1] - a[1]) / 0.02];
+    }
+
+    _bind() {
+      const c = this.canvas;
+      c.style.touchAction = 'none';
+      c.addEventListener('pointerdown', (e) => {
+        if (e.button !== undefined && e.button > 0) return;
+        const pos = this._pos(e);
+        const hit = this._hitRing(pos);
+        this.drag = { last: pos, ring: hit ? hit.ring : -1, th: hit ? hit.th : 0 };
+        c.setPointerCapture(e.pointerId);
+        c.style.cursor = 'grabbing';
+        cancelAnimationFrame(this._anim);
+        this.draw();
+        e.preventDefault();
+      });
+      c.addEventListener('pointermove', (e) => {
+        const pos = this._pos(e);
+        if (!this.drag) {
+          const hit = this._hitRing(pos);
+          const idx = hit ? hit.ring : -1;
+          if (idx !== this.hoverRing) {
+            this.hoverRing = idx;
+            this.requestDraw();
+          }
+          c.style.cursor = hit ? 'grab' : this.opts.interactive ? 'move' : '';
+          return;
+        }
+        const dx = pos[0] - this.drag.last[0];
+        const dy = pos[1] - this.drag.last[1];
+        this.drag.last = pos;
+        if (this.drag.ring >= 0) {
+          const t = this._ringTangent(this.drag.ring, this.drag.th);
+          const t2 = Math.max(t[0] * t[0] + t[1] * t[1], 400);
+          this.rotateAbout(RINGS[this.drag.ring].axis, (dx * t[0] + dy * t[1]) / t2);
+        } else {
+          this.R = M.orthonormalize(
+            M.mul(M.axisRotation(this.cam.r, dy * 0.011), M.mul(M.axisRotation([0, 0, 1], dx * 0.011), this.R))
+          );
+          this.draw();
+          if (this.onChange) this.onChange(this);
+        }
+      });
+      const end = () => {
+        this.drag = null;
+        c.style.cursor = 'move';
+        this.draw();
+      };
+      c.addEventListener('pointerup', end);
+      c.addEventListener('pointercancel', end);
+      c.addEventListener('pointerleave', () => {
+        if (!this.drag && this.hoverRing !== -1) {
+          this.hoverRing = -1;
+          this.draw();
+        }
+      });
+      c.tabIndex = 0;
+      c.addEventListener('keydown', (e) => {
+        const k = e.key;
+        const step = 0.12;
+        if (k === 'ArrowLeft') this.rotateAbout([0, 0, 1], -step);
+        else if (k === 'ArrowRight') this.rotateAbout([0, 0, 1], step);
+        else if (k === 'ArrowUp') this.rotateAbout(this.cam.r, -step);
+        else if (k === 'ArrowDown') this.rotateAbout(this.cam.r, step);
+        else return;
+        e.preventDefault();
+      });
+    }
+  }
+
+  const api = { FigureView, shade, convexHull, DEFAULT_COLOR };
+  root.Cubos.renderer = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+  <script>
+/* Interfaz: ejercicio, tarjetas de piezas, resultado y «Ver» por piezas. */
+(function () {
+  'use strict';
+  const { generator: G, voxels: V, math: M, renderer: Rn } = window.Cubos;
+
+  // 'number' → «Pieza 1»; 'letter' → «Pieza A» (las etiquetas internas son A–D).
+  const LABEL_STYLE = 'number';
+  const PIECE_COLORS = { A: '#e5805f', B: '#4fb585', C: '#a77fd6', D: '#eab43a' };
+  const UNUSED_COLOR = '#c5cad4';
+
+  const $ = (sel) => document.querySelector(sel);
+
+  function el(tag, attrs, children) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (k === 'class') e.className = v;
+      else if (k === 'style') e.style.cssText = v;
+      else if (k.slice(0, 2) === 'on') e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v === true ? '' : v);
+    }
+    for (const c of [].concat(children == null ? [] : children)) {
+      if (c == null) continue;
+      e.append(c.nodeType ? c : document.createTextNode(c));
+    }
+    return e;
+  }
+
+  const num = (label) => (LABEL_STYLE === 'letter' ? label : String(G.LABELS.indexOf(label) + 1));
+  const pieceName = (label) => 'Pieza ' + num(label);
+  const cubes = (n) => n + (n === 1 ? ' cubo' : ' cubos');
+  const joinList = (items) =>
+    items.length < 2 ? items.join('') : items.slice(0, -1).join(', ') + ' y ' + items[items.length - 1];
+
+  const store = {
+    get(k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } },
+  };
+
+  // ------------------------------------------------------------------ estado
+  const state = {
+    ex: null,
+    wrong: new Set(),
+    solved: false,
+    revealed: false,
+    view: 'all',
+    oriented: false,
+    pieceViews: {},
+    turns: {}, // giro que lleva cada pieza dibujada a su posición en la figura
+  };
+
+  const figure = new Rn.FigureView($('#figure-canvas'), { rings: true, mirror: true, gizmo: true, gizmoSize: 34 });
+  figure.onChange = syncOriented;
+
+  // ------------------------------------------------------------------ ejercicio
+  function readHash() {
+    const p = new URLSearchParams(location.hash.slice(1));
+    const seed = parseInt(p.get('seed'), 10);
+    const d = p.get('d');
+    return { seed: Number.isFinite(seed) ? seed : null, d: G.DIFFICULTIES[d] ? d : null };
+  }
+
+  function newExercise(seed, difficulty) {
+    const diff = G.DIFFICULTIES[difficulty] ? difficulty : 'normal';
+    let ex;
+    try {
+      ex = G.generate(seed, diff);
+    } catch (err) {
+      $('#result').className = 'result bad';
+      $('#result').textContent = 'No se pudo generar el ejercicio. Prueba con otro.';
+      return;
+    }
+    history.replaceState(null, '', '#seed=' + ex.seed + '&d=' + diff);
+    $('#difficulty').value = diff;
+    store.set('cubos.difficulty', diff);
+
+    Object.values(state.pieceViews).forEach((v) => v.destroy());
+    state.ex = ex;
+    state.wrong = new Set();
+    state.solved = false;
+    state.revealed = false;
+    state.view = 'all';
+    state.oriented = false;
+    state.pieceViews = {};
+    state.turns = {};
+
+    $('#fig-count').textContent = cubes(ex.model.length);
+    $('#seed').textContent = '#' + ex.seed;
+    figure.setCells(ex.model, {}, null);
+    figure.setRotation(M.identity());
+
+    const wrap = $('#pieces');
+    wrap.replaceChildren();
+    for (const label of G.LABELS) {
+      const cells = ex.pieces[label];
+      const canvas = el('canvas', { 'aria-label': pieceName(label) + ': arrastra para girarla' });
+      const card = el('article', { class: 'piece', 'data-label': label, style: '--c:' + PIECE_COLORS[label] }, [
+        el('header', {}, [
+          el('span', { class: 'dot' }),
+          el('h3', {}, pieceName(label)),
+          el('span', { class: 'count' }, cubes(cells.length)),
+        ]),
+        canvas,
+        el('footer', {}, [
+          el('button', { class: 'btn pick', type: 'button', onclick: () => pick(label) }, 'Sobra esta'),
+        ]),
+      ]);
+      wrap.append(card);
+      const view = new Rn.FigureView(canvas, { rings: false, mirror: false, gizmo: true, gizmoSize: 15 });
+      const colors = {};
+      cells.forEach((c) => (colors[V.key(c)] = PIECE_COLORS[label]));
+      view.setCells(cells, colors, null);
+      state.pieceViews[label] = view;
+      if (label !== ex.answer) {
+        const rot = V.findRotation(cells, ex.placements[label]);
+        state.turns[label] = V.rotationMatrix(rot);
+      }
+    }
+    refresh();
+  }
+
+  // ------------------------------------------------------------------ acciones
+  function pick(label) {
+    if (state.solved) return;
+    if (label === state.ex.answer) state.solved = true;
+    else state.wrong.add(label);
+    refresh();
+  }
+
+  function reveal() {
+    state.solved = true;
+    state.revealed = true;
+    refresh();
+  }
+
+  function setView(v) {
+    state.view = v;
+    refresh();
+  }
+
+  function usedLabels() {
+    return G.LABELS.filter((l) => l !== state.ex.answer);
+  }
+
+  function toggleOriented() {
+    state.oriented = !state.oriented;
+    for (const l of usedLabels()) {
+      const pv = state.pieceViews[l];
+      pv.animateTo(state.oriented ? M.mul(figure.R, state.turns[l]) : M.identity(), 700);
+    }
+    renderResult();
+  }
+
+  // Mientras «orientadas» esté activo, las piezas siguen al giro de la figura.
+  function syncOriented() {
+    if (!state.oriented || !state.solved) return;
+    for (const l of usedLabels()) {
+      const pv = state.pieceViews[l];
+      pv.R = M.mul(figure.R, state.turns[l]);
+      pv.draw();
+    }
+  }
+
+  // ------------------------------------------------------------------ pintado
+  function refresh() {
+    const ex = state.ex;
+    const used = usedLabels();
+
+    // Figura: azul hasta que se resuelve; luego, cada pieza con su color.
+    if (state.solved) {
+      const colors = {};
+      const ghost = new Set();
+      for (const l of used) {
+        for (const c of ex.placements[l]) {
+          colors[V.key(c)] = PIECE_COLORS[l];
+          if (state.view !== 'all' && state.view !== l) ghost.add(V.key(c));
+        }
+      }
+      figure.setStyle(colors, ghost);
+    } else {
+      figure.setStyle({}, null);
+    }
+    $('#figure-card').classList.toggle('active', state.solved);
+
+    // Tarjetas.
+    for (const label of G.LABELS) {
+      const card = document.querySelector('.piece[data-label="' + label + '"]');
+      const foot = card.querySelector('footer');
+      const isAnswer = label === ex.answer;
+      card.classList.toggle('wrong', state.wrong.has(label));
+      card.classList.toggle('out', state.solved && isAnswer);
+      foot.replaceChildren();
+      if (state.solved) {
+        foot.append(el('span', { class: 'tag ' + (isAnswer ? 'out' : 'use') }, isAnswer ? 'Sobra' : 'Se usa'));
+      } else if (state.wrong.has(label)) {
+        foot.append(el('span', { class: 'tag need' }, 'Hace falta'));
+      } else {
+        foot.append(el('button', { class: 'btn pick', type: 'button', onclick: () => pick(label) }, 'Sobra esta'));
+      }
+      const pv = state.pieceViews[label];
+      const color = state.solved && isAnswer ? UNUSED_COLOR : PIECE_COLORS[label];
+      const colors = {};
+      ex.pieces[label].forEach((c) => (colors[V.key(c)] = color));
+      pv.setStyle(colors, null);
+    }
+    renderResult();
+  }
+
+  function renderResult() {
+    const ex = state.ex;
+    const box = $('#result');
+    box.replaceChildren();
+    box.className = 'result hidden';
+    const used = usedLabels();
+
+    if (state.solved) {
+      box.className = 'result ok';
+      const names = joinList(used.map(num));
+      const verb = state.revealed ? 'Solución: sobra la ' : '¡Correcto! Sobra la ';
+      box.append(
+        el('div', { class: 'result-main' }, [
+          el('div', {}, [
+            el('h2', {}, verb + pieceName(ex.answer).toLowerCase() + '.'),
+            el('p', {}, 'Las piezas ' + names + ' forman la figura: cada una aparece dentro con su color. En Ver puedes mirarlas de una en una.'),
+          ]),
+          el('div', { class: 'result-actions' }, [
+            el('button', { class: 'btn outline', type: 'button', onclick: toggleOriented },
+              state.oriented ? 'Volver a la posición original' : 'Orientar las piezas como en la figura'),
+            el('button', { class: 'btn solid', type: 'button', onclick: () => next() }, 'Siguiente ejercicio'),
+          ]),
+        ])
+      );
+      const chips = el('div', { class: 'chips' }, [el('span', { class: 'chips-label' }, 'Ver:')]);
+      const options = [['all', 'Todas', null]].concat(used.map((l) => [l, pieceName(l), PIECE_COLORS[l]]));
+      for (const [v, text, color] of options) {
+        chips.append(
+          el('button', {
+            class: 'chip' + (state.view === v ? ' on' : ''),
+            type: 'button',
+            'aria-pressed': state.view === v ? 'true' : 'false',
+            onclick: () => setView(v),
+          }, [color ? el('i', { style: 'background:' + color }) : null, text])
+        );
+      }
+      box.append(chips);
+    } else if (state.wrong.size) {
+      box.className = 'result bad';
+      const last = [...state.wrong].pop();
+      box.append(
+        el('div', { class: 'result-main' }, [
+          el('div', {}, [
+            el('h2', {}, 'Todavía no: la ' + pieceName(last).toLowerCase() + ' sí hace falta.'),
+            el('p', {}, 'Gira la figura y las piezas (arrastra con el ratón o el dedo) y mira el espejo para ver la parte de atrás. Prueba con otra.'),
+          ]),
+          el('div', { class: 'result-actions' }, [
+            el('button', { class: 'btn outline', type: 'button', onclick: reveal }, 'Ver la solución'),
+          ]),
+        ])
+      );
+    }
+  }
+
+  function next() {
+    const d = $('#difficulty').value;
+    location.hash = '';
+    newExercise(null, d);
+  }
+
+  // ------------------------------------------------------------------ controles
+  $('#new').addEventListener('click', next);
+  $('#difficulty').addEventListener('change', next);
+  $('#mirror').addEventListener('change', (e) => {
+    figure.opts.mirror = e.target.checked;
+    figure.draw();
+  });
+  $('#reset-view').addEventListener('click', () => figure.animateTo(M.identity(), 500));
+  $('#share').addEventListener('click', async () => {
+    const btn = $('#share');
+    try {
+      await navigator.clipboard.writeText(location.href);
+      btn.textContent = '¡Enlace copiado!';
+    } catch (e) {
+      btn.textContent = 'Copia la URL del navegador';
+    }
+    setTimeout(() => (btn.textContent = 'Copiar enlace'), 1800);
+  });
+
+  const select = $('#difficulty');
+  for (const [k, v] of Object.entries(G.DIFFICULTIES)) select.append(el('option', { value: k }, v.label));
+
+  const start = readHash();
+  newExercise(start.seed, start.d || store.get('cubos.difficulty', 'normal'));
+})();
+
+</script>
 </body>
 </html>
