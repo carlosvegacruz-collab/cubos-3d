@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>¿Qué pieza sobra? · Figuras 3D</title>
+  <meta name="description" content="Ejercicios de razonamiento espacial: descubre qué pieza sobra para construir la figura 3D, con giros y espejo.">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="title">
+      <h1>¿Qué pieza sobra?</h1>
+      <p>La figura se forma uniendo <strong>3 de las 4 piezas</strong>, que pueden estar giradas. El <strong>espejo</strong> de detrás te enseña su parte posterior. Elige la pieza que <strong>no hace falta</strong>.</p>
+    </div>
+    <div class="controls">
+      <label class="field">Dificultad
+        <select id="difficulty"></select>
+      </label>
+      <button id="new" class="btn solid" type="button">Nuevo ejercicio</button>
+      <button id="share" class="btn link" type="button">Copiar enlace</button>
+      <span class="seed" title="Semilla del ejercicio (reproducible)">Ejercicio <span id="seed"></span></span>
+    </div>
+  </header>
+
+  <main>
+    <section id="figure-card" class="card figure" aria-labelledby="figure-title">
+      <header class="card-head">
+        <h2 id="figure-title">Figura</h2>
+        <span id="fig-count" class="count"></span>
+        <div class="card-tools">
+          <label class="check"><input id="mirror" type="checkbox" checked> Espejo</label>
+          <button id="reset-view" class="btn link" type="button">Reiniciar vista</button>
+        </div>
+      </header>
+      <canvas id="figure-canvas" role="img" aria-label="Figura 3D: arrastra para girarla; los anillos giran sobre un eje"></canvas>
+      <p class="hint">Arrastra para girar · usa los anillos de colores para girar sobre un eje · flechas del teclado con la figura seleccionada</p>
+    </section>
+
+    <section id="pieces" class="pieces" aria-label="Piezas disponibles"></section>
+
+    <section id="result" class="result hidden" role="status" aria-live="polite"></section>
+  </main>
+
+  <footer class="foot">
+    <a href="https://github.com/">Código en GitHub</a> · Licencia MIT
+  </footer>
+
+  <script src="js/math3d.js"></script>
+  <script src="js/voxels.js"></script>
+  <script src="js/solver.js"></script>
+  <script src="js/generator.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
