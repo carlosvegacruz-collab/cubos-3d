@@ -92,7 +92,7 @@ main { max-width: 980px; margin: 0 auto; padding: 10px 16px 20px; display: grid;
 }
 .card.active { border: 2px solid var(--gold); }
 
-.card-head { display: flex; align-items: baseline; gap: 12px; padding: 12px 16px 0; }
+.card-head { display: flex; align-items: center; gap: 12px; padding: 10px 16px 0; min-height: 34px; }
 .card-head h2 { font-size: 20px; }
 .count { font-size: 12px; color: var(--muted); }
 .card-tools { margin-left: auto; display: flex; gap: 10px; align-items: center; font-size: 13px; }
@@ -102,7 +102,6 @@ main { max-width: 980px; margin: 0 auto; padding: 10px 16px 20px; display: grid;
   display: block;
   width: 100%;
   height: clamp(320px, 56vh, 480px);
-  cursor: move;
 }
 .hint { margin: 0; padding: 0 16px 10px; font-size: 12px; color: var(--muted); }
 
@@ -116,10 +115,10 @@ main { max-width: 980px; margin: 0 auto; padding: 10px 16px 20px; display: grid;
   display: flex; flex-direction: column;
 }
 .piece header { display: flex; align-items: baseline; gap: 8px; }
-.piece h3 { font-size: 16px; }
+.piece h3 { font-size: 22px; line-height: 1; }
 .piece .count { margin-left: auto; }
 .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); align-self: center; flex: none; }
-.piece canvas { display: block; width: 100%; height: 150px; cursor: move; }
+.piece canvas { display: block; width: 100%; height: 150px; }
 .piece footer { min-height: 32px; display: flex; align-items: center; }
 .piece.wrong { border-color: var(--bad-line); background: #fffafa; }
 .piece.out { background: #f6f7fa; }
@@ -178,7 +177,7 @@ main { max-width: 980px; margin: 0 auto; padding: 10px 16px 20px; display: grid;
   <header class="top">
     <div class="title">
       <h1>¿Qué pieza sobra?</h1>
-      <p>La figura se forma uniendo <strong>3 de las 4 piezas</strong>, que pueden estar giradas. El <strong>espejo</strong> de detrás te enseña su parte posterior. Elige la pieza que <strong>no hace falta</strong>.</p>
+      <p>La figura se forma uniendo <strong>3 de las 4 piezas</strong>, ya orientadas. El <strong>espejo</strong> de detrás te enseña su parte posterior. Elige la pieza que <strong>no hace falta</strong>.</p>
     </div>
     <div class="controls">
       <label class="field">Dificultad
@@ -191,17 +190,14 @@ main { max-width: 980px; margin: 0 auto; padding: 10px 16px 20px; display: grid;
   </header>
 
   <main>
-    <section id="figure-card" class="card figure" aria-labelledby="figure-title">
+    <section id="figure-card" class="card figure" aria-label="Figura">
       <header class="card-head">
-        <h2 id="figure-title">Figura</h2>
-        <span id="fig-count" class="count"></span>
         <div class="card-tools">
           <label class="check"><input id="mirror" type="checkbox" checked> Espejo</label>
-          <button id="reset-view" class="btn link" type="button">Reiniciar vista</button>
         </div>
       </header>
-      <canvas id="figure-canvas" role="img" aria-label="Figura 3D: arrastra para girarla; los anillos giran sobre un eje"></canvas>
-      <p class="hint">Arrastra para girar · usa los anillos de colores para girar sobre un eje · flechas del teclado con la figura seleccionada</p>
+      <canvas id="figure-canvas" role="img" aria-label="Figura 3D con su reflejo en el espejo"></canvas>
+      <p class="hint">Las piezas ya están orientadas para encajar. El espejo enseña la parte de atrás de la figura.</p>
     </section>
 
     <section id="pieces" class="pieces" aria-label="Piezas disponibles"></section>
@@ -210,7 +206,7 @@ main { max-width: 980px; margin: 0 auto; padding: 10px 16px 20px; display: grid;
   </main>
 
   <footer class="foot">
-    <a href="https://github.com/">Código en GitHub</a> · Licencia MIT
+    <a href="https://github.com/carlosvegacruz-collab/cubos-3d">Código en GitHub</a> · Licencia MIT
   </footer>
 
   <script>
@@ -532,11 +528,13 @@ main { max-width: 980px; margin: 0 auto; padding: 10px 16px 20px; display: grid;
  *
  * Reglas:
  *  - Cada pieza (A, B, C, D) se elige al azar con entre 1 y 6 cubos.
- *  - La figura se forma uniendo 3 de las 4 piezas (la cuarta sobra) y tiene entre
- *    10 y 20 cubos (con piezas de hasta 6 cubos, el máximo real es 18).
+ *  - La figura se forma uniendo 3 de las 4 piezas (la cuarta sobra). Las 3 piezas
+ *    usadas suman exactamente los cubos de la figura; la que sobra nunca tiene más
+ *    cubos que la figura. Rango de cubos según la dificultad (ver DIFFICULTIES).
  *  - Cada ejercicio tiene UNA única respuesta: solo una de las cuatro piezas puede
- *    quedar sin usar. Se comprueba con el solver, girando las piezas en 3D.
- *  - Las piezas se dibujan con un giro aleatorio respecto a como están en la figura.
+ *    quedar sin usar. Se comprueba con el solver, que además deja girar las piezas.
+ *  - Las piezas se entregan YA ORIENTADAS: cada una está en las mismas coordenadas
+ *    en que encaja en la figura, así que no hay que girarlas.
  */
 (function (root) {
   'use strict';
@@ -547,7 +545,7 @@ main { max-width: 980px; margin: 0 auto; padding: 10px 16px 20px; display: grid;
   const LABELS = ['A', 'B', 'C', 'D'];
   const MIN_PIECE = 1;
   const MAX_PIECE = 6;
-  const MIN_TOTAL = 10;
+  const MIN_TOTAL = 4;
   const MAX_TOTAL = 20;
   const MAX_PIECE_DIM = 4;
   const MAX_MODEL_DIM = 7;
@@ -557,9 +555,9 @@ main { max-width: 980px; margin: 0 auto; padding: 10px 16px 20px; display: grid;
    * de modo que contar cubos no basta y hay que mirar la forma de las piezas.
    */
   const DIFFICULTIES = {
-    easy: { label: 'Fácil', minTotal: 10, maxTotal: 13, tie: false },
-    normal: { label: 'Normal', minTotal: 10, maxTotal: 16, tie: true },
-    hard: { label: 'Difícil', minTotal: 14, maxTotal: 18, tie: true },
+    easy: { label: 'Fácil', minTotal: 4, maxTotal: 12, tie: false },
+    normal: { label: 'Normal', minTotal: 4, maxTotal: 18, tie: true },
+    hard: { label: 'Difícil', minTotal: 8, maxTotal: 20, tie: true },
   };
 
   function mulberry32(seed) {
@@ -641,37 +639,50 @@ main { max-width: 980px; margin: 0 auto; padding: 10px 16px 20px; display: grid;
       if (total >= cfg.minTotal && total <= cfg.maxTotal) sizes = s;
     }
     if (!sizes) return null;
-    const decoySize = cfg.tie ? rng.pick(sizes) : rng.int(MIN_PIECE, MAX_PIECE);
+    const total = sizes[0] + sizes[1] + sizes[2];
+    const decoySize = cfg.tie ? rng.pick(sizes) : rng.int(MIN_PIECE, Math.min(MAX_PIECE, total));
 
     const shapes = sizes.map((n) => randomPolycube(rng, n, MAX_PIECE_DIM));
     const decoy = randomPolycube(rng, decoySize, MAX_PIECE_DIM);
 
     // Se une la figura pegando las piezas por caras.
-    let model = rng.pick(V.orientations(shapes[0])).map((c) => c.slice());
+    const first = rng.pick(V.orientations(shapes[0])).map((c) => c.slice());
+    const parts = [first];
+    let model = first.slice();
     for (let i = 1; i < shapes.length; i++) {
       const options = attachments(model, shapes[i]);
       if (!options.length) return null;
-      model = model.concat(rng.pick(options));
+      const placed = rng.pick(options);
+      parts.push(placed);
+      model = model.concat(placed);
     }
-    model = V.normalize(model);
+    // Se traslada todo junto al origen: las piezas conservan su sitio en la figura.
+    const mn = [0, 1, 2].map((i) => Math.min(...model.map((c) => c[i])));
+    const shift = (cells) => cells.map((c) => [c[0] - mn[0], c[1] - mn[1], c[2] - mn[2]]).sort(V.cmp);
+    model = shift(model);
+    const placedParts = parts.map(shift);
     const dims = V.boundingBox(model);
     if (Math.max(...dims) > MAX_MODEL_DIM) return null;
     // Que no sea plana: así el espejo enseña algo distinto de lo que ya se ve.
     if (dims[1] < 2 || dims[2] < 2) return null;
 
-    const items = rng.shuffle(shapes.map((s) => ({ shape: s, decoy: false })).concat([{ shape: decoy, decoy: true }]));
+    const items = rng.shuffle(
+      placedParts.map((cells) => ({ cells, decoy: false })).concat([{ cells: rng.pick(V.orientations(decoy)), decoy: true }])
+    );
     const pieces = {};
+    const placements = {};
     let answer = null;
     items.forEach((it, i) => {
-      pieces[LABELS[i]] = rng.pick(V.orientations(it.shape)); // giro aleatorio
+      pieces[LABELS[i]] = it.cells; // ya orientada: tal cual encaja en la figura
       if (it.decoy) answer = LABELS[i];
+      else placements[LABELS[i]] = it.cells;
     });
 
-    // Respuesta única: solo puede sobrar la pieza elegida.
+    // Respuesta única: solo puede sobrar la pieza elegida (aunque se dejaran girar).
     const solutions = S.solve(model, pieces);
     if (solutions.length !== 1 || solutions[0].unused[0] !== answer) return null;
 
-    return { model, pieces, answer, placements: solutions[0].placements };
+    return { model, pieces, answer, placements };
   }
 
   function generate(seed, difficulty) {
@@ -691,11 +702,23 @@ main { max-width: 980px; margin: 0 auto; padding: 10px 16px 20px; display: grid;
     const sizes = LABELS.map((l) => ex.pieces[l].length);
     if (LABELS.some((l) => !ex.pieces[l])) problems.push('faltan piezas');
     if (sizes.some((n) => n < MIN_PIECE || n > MAX_PIECE)) problems.push('una pieza no tiene entre 1 y 6 cubos');
-    if (ex.model.length < MIN_TOTAL || ex.model.length > MAX_TOTAL) problems.push('la figura no tiene entre 10 y 20 cubos');
+    const range = DIFFICULTIES[ex.difficulty] || { minTotal: MIN_TOTAL, maxTotal: MAX_TOTAL };
+    if (ex.model.length < range.minTotal || ex.model.length > range.maxTotal) {
+      problems.push('la figura no tiene entre ' + range.minTotal + ' y ' + range.maxTotal + ' cubos');
+    }
+    if (LABELS.some((l) => ex.pieces[l] && ex.pieces[l].length > ex.model.length)) {
+      problems.push('una pieza tiene más cubos que la figura');
+    }
     if (!V.isConnected(ex.model)) problems.push('la figura no es conexa');
     LABELS.forEach((l) => {
       if (!V.isConnected(ex.pieces[l])) problems.push('la pieza ' + l + ' no es conexa');
     });
+    // Las piezas usadas están ya colocadas: unidas, sin solaparse, forman exactamente la figura.
+    const used = LABELS.filter((l) => l !== ex.answer);
+    const union = used.flatMap((l) => ex.pieces[l]).map(V.key).sort();
+    if (union.join(';') !== ex.model.map(V.key).sort().join(';')) {
+      problems.push('las piezas usadas no forman la figura tal y como están orientadas');
+    }
     const sols = S.solve(ex.model, ex.pieces);
     if (sols.length !== 1) problems.push('hay ' + sols.length + ' respuestas posibles');
     else if (sols[0].unused[0] !== ex.answer) problems.push('la respuesta guardada no coincide');
@@ -1304,8 +1327,6 @@ main { max-width: 980px; margin: 0 auto; padding: 10px 16px 20px; display: grid;
   'use strict';
   const { generator: G, voxels: V, math: M, renderer: Rn } = window.Cubos;
 
-  // 'number' → «Pieza 1»; 'letter' → «Pieza A» (las etiquetas internas son A–D).
-  const LABEL_STYLE = 'number';
   const PIECE_COLORS = { A: '#e5805f', B: '#4fb585', C: '#a77fd6', D: '#eab43a' };
   const UNUSED_COLOR = '#c5cad4';
 
@@ -1327,9 +1348,7 @@ main { max-width: 980px; margin: 0 auto; padding: 10px 16px 20px; display: grid;
     return e;
   }
 
-  const num = (label) => (LABEL_STYLE === 'letter' ? label : String(G.LABELS.indexOf(label) + 1));
-  const pieceName = (label) => 'Pieza ' + num(label);
-  const cubes = (n) => n + (n === 1 ? ' cubo' : ' cubos');
+  const pieceName = (label) => 'Pieza ' + label;
   const joinList = (items) =>
     items.length < 2 ? items.join('') : items.slice(0, -1).join(', ') + ' y ' + items[items.length - 1];
 
@@ -1345,13 +1364,13 @@ main { max-width: 980px; margin: 0 auto; padding: 10px 16px 20px; display: grid;
     solved: false,
     revealed: false,
     view: 'all',
-    oriented: false,
     pieceViews: {},
-    turns: {}, // giro que lleva cada pieza dibujada a su posición en la figura
   };
 
-  const figure = new Rn.FigureView($('#figure-canvas'), { rings: true, mirror: true, gizmo: true, gizmoSize: 34 });
-  figure.onChange = syncOriented;
+  // Nada se puede girar: la figura y las piezas ya están orientadas para encajar.
+  const figure = new Rn.FigureView($('#figure-canvas'), {
+    rings: false, mirror: true, gizmo: true, gizmoSize: 34, interactive: false,
+  });
 
   // ------------------------------------------------------------------ ejercicio
   function readHash() {
@@ -1381,11 +1400,8 @@ main { max-width: 980px; margin: 0 auto; padding: 10px 16px 20px; display: grid;
     state.solved = false;
     state.revealed = false;
     state.view = 'all';
-    state.oriented = false;
     state.pieceViews = {};
-    state.turns = {};
 
-    $('#fig-count').textContent = cubes(ex.model.length);
     $('#seed').textContent = '#' + ex.seed;
     figure.setCells(ex.model, {}, null);
     figure.setRotation(M.identity());
@@ -1394,12 +1410,11 @@ main { max-width: 980px; margin: 0 auto; padding: 10px 16px 20px; display: grid;
     wrap.replaceChildren();
     for (const label of G.LABELS) {
       const cells = ex.pieces[label];
-      const canvas = el('canvas', { 'aria-label': pieceName(label) + ': arrastra para girarla' });
+      const canvas = el('canvas', { role: 'img', 'aria-label': pieceName(label) });
       const card = el('article', { class: 'piece', 'data-label': label, style: '--c:' + PIECE_COLORS[label] }, [
         el('header', {}, [
           el('span', { class: 'dot' }),
-          el('h3', {}, pieceName(label)),
-          el('span', { class: 'count' }, cubes(cells.length)),
+          el('h3', {}, label),
         ]),
         canvas,
         el('footer', {}, [
@@ -1407,15 +1422,11 @@ main { max-width: 980px; margin: 0 auto; padding: 10px 16px 20px; display: grid;
         ]),
       ]);
       wrap.append(card);
-      const view = new Rn.FigureView(canvas, { rings: false, mirror: false, gizmo: true, gizmoSize: 15 });
+      const view = new Rn.FigureView(canvas, { rings: false, mirror: false, gizmo: true, gizmoSize: 15, interactive: false });
       const colors = {};
       cells.forEach((c) => (colors[V.key(c)] = PIECE_COLORS[label]));
       view.setCells(cells, colors, null);
       state.pieceViews[label] = view;
-      if (label !== ex.answer) {
-        const rot = V.findRotation(cells, ex.placements[label]);
-        state.turns[label] = V.rotationMatrix(rot);
-      }
     }
     refresh();
   }
@@ -1441,25 +1452,6 @@ main { max-width: 980px; margin: 0 auto; padding: 10px 16px 20px; display: grid;
 
   function usedLabels() {
     return G.LABELS.filter((l) => l !== state.ex.answer);
-  }
-
-  function toggleOriented() {
-    state.oriented = !state.oriented;
-    for (const l of usedLabels()) {
-      const pv = state.pieceViews[l];
-      pv.animateTo(state.oriented ? M.mul(figure.R, state.turns[l]) : M.identity(), 700);
-    }
-    renderResult();
-  }
-
-  // Mientras «orientadas» esté activo, las piezas siguen al giro de la figura.
-  function syncOriented() {
-    if (!state.oriented || !state.solved) return;
-    for (const l of usedLabels()) {
-      const pv = state.pieceViews[l];
-      pv.R = M.mul(figure.R, state.turns[l]);
-      pv.draw();
-    }
   }
 
   // ------------------------------------------------------------------ pintado
@@ -1516,23 +1508,21 @@ main { max-width: 980px; margin: 0 auto; padding: 10px 16px 20px; display: grid;
 
     if (state.solved) {
       box.className = 'result ok';
-      const names = joinList(used.map(num));
-      const verb = state.revealed ? 'Solución: sobra la ' : '¡Correcto! Sobra la ';
+      const names = joinList(used);
+      const verb = state.revealed ? 'Solución: sobra la pieza ' : '¡Correcto! Sobra la pieza ';
       box.append(
         el('div', { class: 'result-main' }, [
           el('div', {}, [
-            el('h2', {}, verb + pieceName(ex.answer).toLowerCase() + '.'),
+            el('h2', {}, verb + ex.answer + '.'),
             el('p', {}, 'Las piezas ' + names + ' forman la figura: cada una aparece dentro con su color. En Ver puedes mirarlas de una en una.'),
           ]),
           el('div', { class: 'result-actions' }, [
-            el('button', { class: 'btn outline', type: 'button', onclick: toggleOriented },
-              state.oriented ? 'Volver a la posición original' : 'Orientar las piezas como en la figura'),
             el('button', { class: 'btn solid', type: 'button', onclick: () => next() }, 'Siguiente ejercicio'),
           ]),
         ])
       );
       const chips = el('div', { class: 'chips' }, [el('span', { class: 'chips-label' }, 'Ver:')]);
-      const options = [['all', 'Todas', null]].concat(used.map((l) => [l, pieceName(l), PIECE_COLORS[l]]));
+      const options = [['all', 'Todas', null]].concat(used.map((l) => [l, l, PIECE_COLORS[l]]));
       for (const [v, text, color] of options) {
         chips.append(
           el('button', {
@@ -1550,8 +1540,8 @@ main { max-width: 980px; margin: 0 auto; padding: 10px 16px 20px; display: grid;
       box.append(
         el('div', { class: 'result-main' }, [
           el('div', {}, [
-            el('h2', {}, 'Todavía no: la ' + pieceName(last).toLowerCase() + ' sí hace falta.'),
-            el('p', {}, 'Gira la figura y las piezas (arrastra con el ratón o el dedo) y mira el espejo para ver la parte de atrás. Prueba con otra.'),
+            el('h2', {}, 'Todavía no: la pieza ' + last + ' sí hace falta.'),
+            el('p', {}, 'Las piezas están orientadas tal y como encajan. Mira el espejo para ver la parte de atrás de la figura y prueba con otra.'),
           ]),
           el('div', { class: 'result-actions' }, [
             el('button', { class: 'btn outline', type: 'button', onclick: reveal }, 'Ver la solución'),
@@ -1574,7 +1564,6 @@ main { max-width: 980px; margin: 0 auto; padding: 10px 16px 20px; display: grid;
     figure.opts.mirror = e.target.checked;
     figure.draw();
   });
-  $('#reset-view').addEventListener('click', () => figure.animateTo(M.identity(), 500));
   $('#share').addEventListener('click', async () => {
     const btn = $('#share');
     try {
